@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN" __UI_ATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1116">
+<title>校时 · iRabbit LEDCLOCK</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="logo">iRabbit <span>LEDCLOCK</span></div>
+    <div class="top-actions">
+      <a class="tbtn" href="/device#logs" title="查看设备运行日志">运行日志</a>
+      <button type="button" id="btnAccent" class="small" title="切换强调色">__ACCENT_LABEL__</button>
+      <button type="button" id="btnTheme" class="small" title="切换主题：跟随系统 / 浅色 / 深色">__THEME_LABEL__</button>
+    </div>
+    <div id="pill" class="pill">连接中…</div>
+  </header>
+
+  <nav class="nav">
+    <a href="/">时钟</a>
+    <a href="/time" class="active">校时</a>
+    <a href="/settings">设置</a>
+    <a href="/upgrade">升级</a>
+    <a href="/device">设备信息</a>
+  </nav>
+
+  <div class="layout">
+    <main class="col">
+      <section class="card">
+        <h2>NTP 轮询
+          <span class="btn-row">
+            <button id="btnSync" type="button" class="primary">立即对时</button>
+          </span>
+        </h2>
+        <div class="table-wrap">
+          <table class="rt">
+            <thead><tr><th>服务器</th><th>成功</th><th>失败</th><th>最近偏移</th><th>往返时延</th><th>最近对时</th></tr></thead>
+            <tbody id="srvBody"><tr><td colspan="6" style="color:var(--mut)">—</td></tr></tbody>
+          </table>
+        </div>
+        <p class="hint">按设置的顺序依次尝试，失败自动切换下一台；定时休眠规则下，每次窗口上线立即对时一次。服务器、时区与重试间隔在 <a href="/settings">设置</a> 页修改。</p>
+      </section>
+    </main>
+
+    <aside class="col">
+      <section class="card">
+        <h2>当前对时状态</h2>
+        <dl class="kv">
+          <div><dt>状态</dt><dd id="ntState">—</dd></div>
+          <div><dt>最近使用的服务器</dt><dd id="ntServer">—</dd></div>
+          <div><dt>上次对时</dt><dd id="ntLast">—</dd></div>
+          <div><dt>偏移 / 往返时延</dt><dd id="ntOff">—</dd></div>
+          <div><dt>连续失败</dt><dd id="ntFail">—</dd></div>
+          <div><dt>下次自动对时</dt><dd id="ntNext">—</dd></div>
+          <div><dt>设备本地时间</dt><dd id="ntLocal">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>手动设时</h2>
+        <div class="row">
+          <div><label for="manualTime">日期时间（按设备当前时区，见上方本地时间）</label><input type="datetime-local" id="manualTime" step="1"></div>
+          <div><button type="button" id="btnSetTime" class="primary" style="width:100%">写入系统时钟和 DS3231</button></div>
+        </div>
+        <p class="hint">通常不需要手动设时；没有网络时可用它把时间快速校准到手机/电脑时间。</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-info">LED Clock · FW Version <span id="footFw">—</span> · MAC <span id="footMac">—</span></div>
+    <div>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</div>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+function renderTime(j){
+  const n = j.ntp;
+  $('ntState').textContent = n.busy ? '正在对时…' : (n.synced ? '已同步' : '尚未对时');
+  $('ntServer').textContent = n.synced ? n.server : '—';
+  $('ntLast').textContent = n.synced ? (ago(n.lastSync) + '（' + fmtDur(Math.max(0, n.ageSec)) + '前）') : '—';
+  $('ntOff').textContent = n.synced ? (Number(n.offsetMs).toFixed(1) + ' ms / ' + Number(n.delayMs).toFixed(1) + ' ms') : '—';
+  $('ntFail').textContent = n.failStreak > 0 ? (n.failStreak + ' 轮，退避中') : '0';
+  $('ntNext').textContent = j.wifi.rule === 0 ? (fmtDur(n.nextIn) + '后') : ('下次上线 ' + fmtDur(j.wifi.nextSyncIn) + '后');
+  $('ntLocal').textContent = j.timeValid ? localStr(j.utc, j.tzMin) : '无效';
+
+  let rows = '';
+  if (!j.servers.length){
+    rows = '<tr><td colspan="6" style="color:var(--mut)">未配置</td></tr>';
+  } else {
+    for (const s of j.servers){
+      const has = !!s.lastSync;
+      rows += '<tr><td class="host" data-label="服务器">' + esc(s.host) + '</td>' +
+              '<td data-label="成功">' + s.ok + '</td>' +
+              '<td data-label="失败">' + s.fail + '</td>' +
+              '<td data-label="最近偏移">' + (has ? Number(s.offsetMs).toFixed(1) + ' ms' : '—') + '</td>' +
+              '<td data-label="往返时延">' + (has ? Number(s.delayMs).toFixed(1) + ' ms' : '—') + '</td>' +
+              '<td data-label="最近对时">' + (has ? ago(s.lastSync) : '—') + '</td></tr>';
+    }
+  }
+  $('srvBody').innerHTML = rows;
+}
+
+function localStr(utc, tzMin){
+  const d = new Date((utc + tzMin * 60) * 1000);
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' +
+         pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds()) + ' ' + tzLabel(tzMin);
+}
+
+window.addEventListener('clockstatus', (ev) => renderTime(ev.detail));
+
+$('btnSync').addEventListener('click', async () => {
+  try {
+    await fetch('/api/sync', { method: 'POST' });
+    toast('已触发立即对时', 'ok');
+  } catch (e) { toast('请求失败', 'err'); }
+});
+
+$('btnSetTime').addEventListener('click', async () => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec($('manualTime').value);
+  if (!m){ toast('请先选择日期和时间', 'err'); return; }
+  const tz = st ? st.tzMin : 0;
+  const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 1000 - tz * 60;
+  try {
+    const j = await postForm('/api/time', { utc: String(utc) });
+    if (j.ok) toast('时间已写入系统时钟和 DS3231', 'ok');
+    else toast('设置失败：' + (j.err || ''), 'err');
+  } catch (e) {
+    toast('设置失败：连接中断', 'err');
+  }
+});
+</script>
+</body>
+</html>

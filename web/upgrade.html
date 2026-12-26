@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" __UI_ATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1116">
+<title>升级 · iRabbit LEDCLOCK</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="logo">iRabbit <span>LEDCLOCK</span></div>
+    <div class="top-actions">
+      <a class="tbtn" href="/device#logs" title="查看设备运行日志">运行日志</a>
+      <button type="button" id="btnAccent" class="small" title="切换强调色">__ACCENT_LABEL__</button>
+      <button type="button" id="btnTheme" class="small" title="切换主题：跟随系统 / 浅色 / 深色">__THEME_LABEL__</button>
+    </div>
+    <div id="pill" class="pill">连接中…</div>
+  </header>
+
+  <nav class="nav">
+    <a href="/">时钟</a>
+    <a href="/time">校时</a>
+    <a href="/settings">设置</a>
+    <a href="/upgrade" class="active">升级</a>
+    <a href="/device">设备信息</a>
+  </nav>
+
+  <div class="layout">
+    <main class="col">
+      <section class="card">
+        <h2>固件升级（Web OTA）</h2>
+        <div class="row cols-2">
+          <div><label for="otaFile">选择 PlatformIO 生成的 firmware.bin</label><input type="file" id="otaFile" accept=".bin"></div>
+          <div style="display:flex;align-items:flex-end"><button type="button" id="btnOta" class="primary" style="width:100%">上传并升级</button></div>
+        </div>
+        <div class="bar-wrap" id="otaWrap"><div class="bar" id="otaBar"></div></div>
+        <p class="hint">路径：.pio/build/esp32c3/firmware.bin。选择文件后点击“上传并升级”，进度条走完设备会自动重启（约 5–10 秒）；上传期间不会休眠。
+重启后先开放“上电后不休眠”窗口（默认 180 s），期间本页会自动恢复连接，Wi-Fi 与全部设置保留。
+升级失败（如断电/传输中断）设备仍会运行旧固件，可直接重试。更完整的芯片、内存与网络信息见“设备信息”页。</p>
+      </section>
+
+      <section class="card">
+        <h2>维护</h2>
+        <button type="button" class="danger" id="btnReset" style="width:100%">恢复出厂设置</button>
+        <p class="hint">清空 Wi-Fi、时区、NTP、休眠规则与显示等全部配置并重启，重启后开启配网热点。点击后会弹出二次确认，取消则不做任何改动。</p>
+      </section>
+    </main>
+
+    <aside class="col">
+      <section class="card">
+        <h2>当前固件</h2>
+        <dl class="kv">
+          <div><dt>固件版本</dt><dd id="upFw">—</dd></div>
+          <div><dt>构建时间</dt><dd id="upBuilt">—</dd></div>
+          <div><dt>OTA 槽位</dt><dd id="upSlot">—</dd></div>
+          <div><dt>程序占用</dt><dd id="upSketch">—</dd></div>
+          <div><dt>剩余可升级空间</dt><dd id="upFree">—</dd></div>
+          <div><dt>运行时间</dt><dd id="upTime">—</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-info">LED Clock · FW Version <span id="footFw">—</span> · MAC <span id="footMac">—</span></div>
+    <div>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</div>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+function renderFw(j){
+  $('upFw').textContent = j.fw;
+  $('upBuilt').textContent = j.sys ? j.sys.built : '—';
+  $('upSlot').textContent = j.sys ? (j.sys.otaSlot + (j.sys.otaSlot === 'app0' ? ' (OTA_0)' : j.sys.otaSlot === 'app1' ? ' (OTA_1)' : '')) : '—';
+  $('upSketch').textContent = j.sys ? (j.sys.sketchKB + ' KB') : '—';
+  $('upFree').textContent = j.sys ? (Math.round(j.sys.sketchFreeKB / 1024) + ' KB（约 ' + (j.sys.sketchFreeKB / 1024).toFixed(1) + ' MB）') : '—';
+  $('upTime').textContent = fmtDur(j.uptime);
+}
+window.addEventListener('clockstatus', (ev) => renderFw(ev.detail));
+
+$('btnReset').addEventListener('click', async () => {
+  if (!confirm('确定恢复出厂设置？\n将清空 Wi-Fi、时区、NTP、休眠规则与显示等全部配置并重启。')) return;
+  try {
+    await fetch('/api/reset', { method: 'POST' });
+    toast('已恢复出厂设置，设备重启后将开启配网热点 ' + (st ? st.apSsid : ''), 'ok');
+    waitReboot('设备已重新上线');
+  } catch (e) { toast('请求失败', 'err'); }
+});
+
+$('btnOta').addEventListener('click', () => {
+  const f = $('otaFile').files[0];
+  if (!f){ toast('请先选择 firmware.bin', 'err'); return; }
+  if (!/\.bin$/i.test(f.name)){ toast('请选择 .bin 固件文件', 'err'); return; }
+  const fd = new FormData();
+  fd.append('firmware', f, f.name);
+  const xhr = new XMLHttpRequest();
+  $('btnOta').disabled = true;
+  $('otaWrap').style.display = 'block';
+  $('otaBar').style.width = '0%';
+  xhr.open('POST', '/api/ota');
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) $('otaBar').style.width = (e.loaded / e.total * 100).toFixed(1) + '%';
+  };
+  xhr.onload = () => {
+    $('btnOta').disabled = false;
+    let j = null;
+    try { j = JSON.parse(xhr.responseText); } catch (err) {}
+    if (xhr.status === 200 && j && j.ok){
+      $('otaBar').style.width = '100%';
+      toast('升级成功，设备正在重启…', 'ok');
+      waitReboot('固件升级完成，设备已重新上线');
+    } else {
+      toast('升级失败：' + (j && j.msg ? j.msg : 'HTTP ' + xhr.status), 'err');
+    }
+  };
+  xhr.onerror = () => {
+    $('btnOta').disabled = false;
+    toast('上传中断：设备重启或网络断开', 'err');
+  };
+  xhr.send(fd);
+});
+</script>
+</body>
+</html>

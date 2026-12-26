@@ -66,3 +66,21 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# PlatformIO
+.pio/
+.pioenvs/
+.vscode/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local build / probe logs
+*_log.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

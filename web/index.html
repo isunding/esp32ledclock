@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN" __UI_ATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1116">
+<title>时钟 · iRabbit LEDCLOCK</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="logo">iRabbit <span>LEDCLOCK</span></div>
+    <div class="top-actions">
+      <a class="tbtn" href="/device#logs" title="查看设备运行日志">运行日志</a>
+      <button type="button" id="btnAccent" class="small" title="切换强调色">__ACCENT_LABEL__</button>
+      <button type="button" id="btnTheme" class="small" title="切换主题：跟随系统 / 浅色 / 深色">__THEME_LABEL__</button>
+    </div>
+    <div id="pill" class="pill">连接中…</div>
+  </header>
+
+  <nav class="nav">
+    <a href="/" class="active">时钟</a>
+    <a href="/time">校时</a>
+    <a href="/settings">设置</a>
+    <a href="/upgrade">升级</a>
+    <a href="/device">设备信息</a>
+  </nav>
+
+  <section class="card hero">
+        <div class="hero-flex">
+          <div class="hero-digit">
+            <div id="bigTime" class="big-time">--:--:--</div>
+            <div id="bigDate" class="big-date">等待设备时间…</div>
+            <div id="heroSub" class="hero-sub">—</div>
+          </div>
+          <div class="analog-pair">
+            <div class="analog off" id="analogLocal" data-clock="local" title="本地时间表盘" aria-label="本地时间表盘">
+              <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+                <circle class="dial-bg" cx="100" cy="100" r="95"/>
+                <circle class="dial-ring" cx="100" cy="100" r="88"/>
+                <g class="clockTicks"></g>
+                <g class="dial-num"><text x="100" y="36">12</text><text x="164" y="100">3</text><text x="100" y="164">6</text><text x="36" y="100">9</text></g>
+                <text class="dial-tz" id="dialTzLocal" x="100" y="128">本地</text>
+                <g class="hrHand"><line class="hr-line" x1="100" y1="100" x2="100" y2="54"/></g>
+                <g class="minHand"><line class="min-line" x1="100" y1="100" x2="100" y2="34"/></g>
+                <g class="secHand"><line class="sec-line" x1="100" y1="112" x2="100" y2="26"/></g>
+                <circle class="pivot-outer" cx="100" cy="100" r="6"/>
+                <circle class="pivot-inner" cx="100" cy="100" r="2.4"/>
+              </svg>
+            </div>
+            <div class="analog off" id="analogUtc" data-clock="utc" title="UTC 世界时表盘" aria-label="UTC 世界时表盘">
+              <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+                <circle class="dial-bg" cx="100" cy="100" r="95"/>
+                <circle class="dial-ring" cx="100" cy="100" r="88"/>
+                <g class="clockTicks"></g>
+                <g class="dial-num"><text x="100" y="36">12</text><text x="164" y="100">3</text><text x="100" y="164">6</text><text x="36" y="100">9</text></g>
+                <text class="dial-tz" x="100" y="128">UTC</text>
+                <g class="hrHand"><line class="hr-line" x1="100" y1="100" x2="100" y2="54"/></g>
+                <g class="minHand"><line class="min-line" x1="100" y1="100" x2="100" y2="34"/></g>
+                <g class="secHand"><line class="sec-line" x1="100" y1="112" x2="100" y2="26"/></g>
+                <circle class="pivot-outer" cx="100" cy="100" r="6"/>
+                <circle class="pivot-inner" cx="100" cy="100" r="2.4"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+  <div class="layout">
+    <main class="col">
+      <section class="cards">
+        <div class="card stat"><div class="k">网络</div><div class="v" id="stWifi">—</div><div class="s" id="stWifiSub">—</div></div>
+        <div class="card stat"><div class="k">DS3231 RTC</div><div class="v" id="stRtc">—</div><div class="s" id="stRtcSub">—</div></div>
+        <div class="card stat"><div class="k">NTP 对时</div><div class="v" id="stNtp">—</div><div class="s" id="stNtpSub">—</div></div>
+        <div class="card stat"><div class="k">运行时间</div><div class="v" id="stUp">—</div><div class="s" id="stFw">—</div></div>
+      </section>
+
+      <section class="card">
+        <h2>快捷操作</h2>
+        <div class="btn-grid">
+          <button id="btnSync" type="button" class="primary">立即对时</button>
+          <button id="btnHold" type="button" title="延长本次 Wi-Fi 窗口 30 分钟">保持在线 30 分钟</button>
+          <button id="btnSleepNow" type="button" title="响应发出后立即关闭 Wi-Fi">立即休眠</button>
+        </div>
+        <p class="hint">本页每 2 秒向设备查询一次状态，只要页面还开着，设备就视为活跃、不会休眠。</p>
+      </section>
+    </main>
+
+    <aside class="col">
+      <section class="card">
+        <h2>Wi-Fi 休眠计划</h2>
+        <dl class="kv">
+          <div><dt>当前规则</dt><dd id="plRule">—</dd></div>
+          <div><dt>当前状态</dt><dd id="plState">—</dd></div>
+          <div><dt>下次上线</dt><dd id="plNext">—</dd></div>
+          <div><dt>本次窗口剩余</dt><dd id="plSleepIn">—</dd></div>
+          <div><dt>上电后不休眠 / 校时窗口 / 活跃停止后关闭</dt><dd id="plWin">—</dd></div>
+        </dl>
+        <p class="hint">切换规则或调整时长请到 <a href="/settings">设置</a> 页。</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-info">LED Clock · FW Version <span id="footFw">—</span> · MAC <span id="footMac">—</span></div>
+    <div>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</div>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+let clockSkew = 0, deviceValid = false, cfg = null, devTz = 0;
+
+/* ---------------- 表盘刻度（与 GPS_project 同款做法：JS 生成 60 格刻度） ---------------- */
+function tzShort(min){
+  const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+  return 'UTC' + (min < 0 ? '-' : '+') + (m ? h + ':' + pad2(m) : h);
+}
+function initTicks(){
+  let s = '';
+  for (let i = 0; i < 60; i++){
+    const a = (i * 6 - 90) * Math.PI / 180, major = i % 5 === 0;
+    const r1 = major ? 73 : 78, r2 = 84;
+    s += '<line class="tick' + (major ? ' major' : '') + '" x1="' + (100 + Math.cos(a) * r1).toFixed(1) +
+         '" y1="' + (100 + Math.sin(a) * r1).toFixed(1) + '" x2="' + (100 + Math.cos(a) * r2).toFixed(1) +
+         '" y2="' + (100 + Math.sin(a) * r2).toFixed(1) + '"/>';
+  }
+  for (const g of document.querySelectorAll('.analog .clockTicks')) g.innerHTML = s;
+}
+initTicks();
+
+function setDial(wrapId, t){
+  const wrap = $(wrapId);
+  if (!wrap) return;
+  wrap.classList.toggle('off', !t);
+  if (!t) return;
+  const h = t.getUTCHours() % 12, m = t.getUTCMinutes(), s = t.getUTCSeconds() + t.getUTCMilliseconds() / 1000;
+  const rot = (cls, deg) => { const el = wrap.querySelector('.' + cls); if (el) el.setAttribute('transform', 'rotate(' + deg.toFixed(2) + ' 100 100)'); };
+  rot('hrHand', (h + m / 60 + s / 3600) * 30);
+  rot('minHand', (m + s / 60) * 6);
+  rot('secHand', s * 6);
+}
+
+function tickClock(){
+  // 设备休眠/不可达时不更新表盘与时钟（不用浏览器本地时间外推），只在设备响应时刷新
+  if (!stOnline || !deviceValid) return;
+  const nowMs = Date.now() + clockSkew;
+  const d = new Date(nowMs);
+  $('bigTime').textContent = pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds());
+  $('bigDate').textContent = d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + '  星期' + DAY_NAMES[d.getUTCDay()];
+  setDial('analogLocal', d);
+  setDial('analogUtc', new Date(nowMs - devTz * 60000));
+}
+setInterval(tickClock, 200);
+
+function renderPlan(){
+  if (!st) return;
+  $('plRule').textContent = ruleLabel(st.wifi.rule);
+  $('plState').textContent = stateLabel(st.wifi.state);
+  $('plNext').textContent = st.wifi.rule === 0 ? '常在线，不关闭 Wi-Fi' : (fmtDur(st.wifi.nextSyncIn) + '后');
+  $('plSleepIn').textContent = st.wifi.rule === 0 ? '常在线' : (st.wifi.sleepIn >= 0 ? fmtDur(st.wifi.sleepIn) + '后' : '已关闭');
+  $('plWin').textContent = cfg ? (cfg.bootWinSec + ' / ' + cfg.wifiWinSec + ' / ' + cfg.idleSec + ' 秒') : '—';
+}
+
+function render(j){
+  let sub = '时区 ' + tzLabel(j.tzMin) + ' · Wi-Fi 规则：' + ruleLabel(j.wifi.rule);
+  if (j.wifi.rule !== 0) sub += ' · 下次上线 ' + fmtDur(j.wifi.nextSyncIn) + '后';
+  if (j.display) sub += ' · 当前亮度 ' + j.display.briNow + '/7';
+  $('heroSub').textContent = sub;
+
+  if (j.wifi.connected){
+    $('stWifi').textContent = j.wifi.ssid;
+    let ws = j.wifi.ip + ' · RSSI ' + j.wifi.rssi + ' dBm';
+    ws += '\n' + stateLabel(j.wifi.state);
+    if (j.wifi.sleepIn >= 0) ws += ' · ' + fmtDur(j.wifi.sleepIn) + '后休眠';
+    $('stWifiSub').textContent = ws;
+  } else if (j.mode === 'portal'){
+    $('stWifi').textContent = '配网热点模式';
+    $('stWifiSub').textContent = j.apSsid + '\nhttp://' + j.wifi.ip;
+  } else {
+    $('stWifi').textContent = '未连接';
+    $('stWifiSub').textContent = '正在连接 ' + (cfg ? cfg.ssid : '…');
+  }
+
+  if (j.rtc.present){
+    $('stRtc').textContent = j.rtc.valid ? '正常' : '时间无效';
+    $('stRtcSub').textContent = (j.rtc.temp !== null ? j.rtc.temp.toFixed(2) + ' °C' : '温度未知') + (j.rtc.valid ? '' : '\n等待 NTP 写入');
+  } else {
+    $('stRtc').textContent = '未检测到';
+    $('stRtcSub').textContent = '检查 GPIO8/9 与 3.3V 供电';
+  }
+
+  const n = j.ntp;
+  if (n.busy){
+    $('stNtp').textContent = '正在对时…';
+    $('stNtpSub').textContent = '等待服务器响应';
+  } else if (n.synced){
+    $('stNtp').textContent = n.server;
+    let s = ago(n.lastSync) + ' · 偏移 ' + Number(n.offsetMs).toFixed(1) + ' ms · 往返 ' + Number(n.delayMs).toFixed(1) + ' ms';
+    if (j.wifi.rule === 0) s += '\n下次轮询 ' + fmtDur(n.nextIn) + '后';
+    if (n.failStreak > 0) s += ' · 连续失败 ' + n.failStreak + ' 轮，退避中';
+    $('stNtpSub').textContent = s;
+  } else {
+    $('stNtp').textContent = '尚未对时';
+    $('stNtpSub').textContent = j.mode === 'sta' ? '等待首次轮询' : '联网后自动对时';
+  }
+
+  $('stUp').textContent = fmtDur(j.uptime);
+  $('stFw').textContent = 'FW ' + j.fw;
+  renderPlan();
+}
+
+window.addEventListener('clockstatus', (ev) => {
+  const j = ev.detail;
+  deviceValid = j.timeValid;
+  devTz = j.tzMin;
+  $('dialTzLocal').textContent = '本地 ' + tzShort(j.tzMin);
+  if (j.timeValid) clockSkew = (j.utc + j.tzMin * 60) * 1000 - Math.round((j._t0 + j._t1) / 2);
+  $('bigTime').classList.remove('stale');
+  $('analogLocal').classList.remove('off');
+  $('analogUtc').classList.remove('off');
+  render(j);
+  tickClock();
+});
+
+window.addEventListener('clockoffline', () => {
+  // 设备休眠 / 网页不可用：冻结表盘与时钟，只保留最后状态，等设备唤醒或被访问后再更新
+  $('bigTime').classList.add('stale');
+  $('analogLocal').classList.add('off');
+  $('analogUtc').classList.add('off');
+  $('heroSub').textContent = '设备休眠或连接中断：表盘已暂停更新，等待唤醒 / 访问后恢复';
+});
+
+async function loadCfg(){
+  try { cfg = await fetchSettings(); renderPlan(); if (st) render(st); } catch (e) { /* 下次重试 */ }
+}
+loadCfg();
+
+$('btnSync').addEventListener('click', async () => {
+  try {
+    await fetch('/api/sync', { method: 'POST' });
+    toast('已触发立即对时', 'ok');
+  } catch (e) { toast('请求失败', 'err'); }
+});
+
+$('btnHold').addEventListener('click', async () => {
+  try {
+    const j = await postForm('/api/wifi', { action: 'hold', on: '1' });
+    if (j.ok) toast('已保持在线 30 分钟', 'ok'); else toast(j.err || '操作失败', 'err');
+  } catch (e) { toast('请求失败', 'err'); }
+});
+
+$('btnSleepNow').addEventListener('click', async () => {
+  if (!confirm('立即关闭 Wi-Fi？关闭后本页将无法访问，直到下一个校时窗口或重启（可按设备重启键重新开放窗口）。')) return;
+  try {
+    const j = await postForm('/api/wifi', { action: 'sleep' });
+    if (j.ok) toast('Wi-Fi 即将休眠，设备将离线', 'ok'); else toast(j.err || '操作失败', 'err');
+  } catch (e) { toast('请求失败', 'err'); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN" __UI_ATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1116">
+<title>设置 · iRabbit LEDCLOCK</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="logo">iRabbit <span>LEDCLOCK</span></div>
+    <div class="top-actions">
+      <a class="tbtn" href="/device#logs" title="查看设备运行日志">运行日志</a>
+      <button type="button" id="btnAccent" class="small" title="切换强调色">__ACCENT_LABEL__</button>
+      <button type="button" id="btnTheme" class="small" title="切换主题：跟随系统 / 浅色 / 深色">__THEME_LABEL__</button>
+    </div>
+    <div id="pill" class="pill">连接中…</div>
+  </header>
+
+  <nav class="nav">
+    <a href="/">时钟</a>
+    <a href="/time">校时</a>
+    <a href="/settings" class="active">设置</a>
+    <a href="/upgrade">升级</a>
+    <a href="/device">设备信息</a>
+  </nav>
+
+  <form id="frm" autocomplete="off">
+    <div class="layout">
+      <main class="col">
+        <section class="card">
+          <h2>Wi-Fi</h2>
+          <div class="row cols-2">
+            <div><label for="ssid">SSID</label><input type="text" id="ssid" maxlength="32" placeholder="路由器 Wi-Fi 名称"></div>
+            <div><label for="pass">密码</label><input type="password" id="pass" maxlength="64" placeholder="留空表示不修改"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" id="btnScan">扫描附近 Wi-Fi</button>
+            <span class="hint" id="scanHint"></span>
+          </div>
+          <div class="chips" id="scanList"></div>
+        </section>
+
+        <section class="card">
+          <h2>Wi-Fi 休眠规则（单选）</h2>
+          <div id="ruleList">
+            <label class="check"><input type="radio" name="wifiRule" value="1"> <span><b>每半点校时</b>（推荐）— 本地 :00 / :30 上线校时，其余时间关闭 Wi-Fi</span></label>
+            <label class="check"><input type="radio" name="wifiRule" value="2"> <span><b>每整点校时</b> — 本地每小时 :00 上线校时，其余时间关闭 Wi-Fi</span></label>
+            <label class="check"><input type="radio" name="wifiRule" value="3"> <span><b>每 6 小时校时</b> — 每天 00:00 / 06:00 / 12:00 / 18:00 上线校时</span></label>
+            <label class="check"><input type="radio" name="wifiRule" value="4"> <span><b>每天校时</b> — 每天 03:00 上线校时，其余时间关闭 Wi-Fi</span></label>
+            <label class="check"><input type="radio" name="wifiRule" value="0"> <span><b>常在线</b> — 不关闭 Wi-Fi，网页随时可访问（仅 modem sleep，最费电）</span></label>
+          </div>
+          <div class="row cols-3" id="winRow" style="margin-top:10px">
+            <div><label for="bootWinSec">上电后不休眠（秒）</label><input type="number" id="bootWinSec" min="30" max="1800" step="10"></div>
+            <div><label for="wifiWinSec">校时窗口时长（秒）</label><input type="number" id="wifiWinSec" min="30" max="1800" step="10"></div>
+            <div><label for="idleSec">活跃停止后关闭（秒）</label><input type="number" id="idleSec" min="10" max="3600" step="5"></div>
+          </div>
+          <p class="hint">取值范围：上电后不休眠 30–1800 s（默认 180 s）、校时窗口时长 30–1800 s（默认 300 s）、活跃停止后关闭 10–3600 s（默认 60 s）。
+初始上电/重启后先开放“上电后不休眠”窗口，期间网页随时可访问。之后按上方规则到点上线校时，窗口保持“校时窗口时长”。窗口内打开任意页面或有请求即视为活跃，活跃期间不关闭；停止访问后再按“活跃停止后关闭”延时休眠。其余时间 Wi-Fi 射频完全关闭。</p>
+        </section>
+      </main>
+
+      <aside class="col">
+        <section class="card">
+          <h2>NTP 对时 / 时区</h2>
+          <div class="row cols-ntp">
+            <div><label for="ntp0">NTP 服务器 1（主）</label><input type="text" id="ntp0" maxlength="63"></div>
+            <div><label for="ntp1">NTP 服务器 2</label><input type="text" id="ntp1" maxlength="63"></div>
+            <div><label for="ntp2">NTP 服务器 3</label><input type="text" id="ntp2" maxlength="63"></div>
+            <div><label for="ntp3">NTP 服务器 4（可留空）</label><input type="text" id="ntp3" maxlength="63"></div>
+          </div>
+          <div class="row cols-2" style="margin-bottom:0">
+            <div><label for="pollSec">重试间隔（秒，30–86400）</label><input type="number" id="pollSec" min="30" max="86400" step="1"></div>
+            <div><label for="tz">时区（设备显示用）</label><select id="tz"></select></div>
+          </div>
+          <p class="hint">按 1→2→3→4 顺序尝试，失败自动切下一台；全部失败按 30s→60s→120s… 退避重试，封顶为轮询间隔。设备内部与 DS3231 均存 UTC，显示时叠加所选时区偏移。</p>
+        </section>
+
+        <section class="card">
+          <h2>显示与自动调暗</h2>
+          <label class="check"><input type="checkbox" id="nightEn"> 启用自动调暗</label>
+          <div class="row cols-2" id="nightRow">
+            <div><label for="nightStart">调暗开始时间</label><input type="time" id="nightStart"></div>
+            <div><label for="nightEnd">调暗结束时间</label><input type="time" id="nightEnd"></div>
+          </div>
+          <div class="row cols-3" style="margin-bottom:0">
+            <div><label for="briDay">调暗前亮度 <span id="briDayVal">5</span>/7</label><input type="range" id="briDay" min="0" max="7" step="1"></div>
+            <div><label for="briNight">调暗后亮度 <span id="briNightVal">1</span>/7</label><input type="range" id="briNight" min="0" max="7" step="1"></div>
+            <div><label>冒号</label><label class="check"><input type="checkbox" id="colonBlink"> 每秒闪烁</label></div>
+          </div>
+          <p class="hint">时间段可跨零点，例如 23:00 → 07:00；调暗前/后亮度各 0–7 级（0 最暗，仍可见）。</p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="savebar">
+      <button type="submit" class="primary">保存设置</button>
+    </div>
+  </form>
+
+  <footer class="foot">
+    <div class="foot-info">LED Clock · FW Version <span id="footFw">—</span> · MAC <span id="footMac">—</span></div>
+    <div>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</div>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const TZ_NAMES = {
+  '-720':'贝克岛','-660':'夏威夷','-600':'阿拉斯加','-480':'洛杉矶','-420':'丹佛','-360':'芝加哥','-300':'纽约',
+  '-240':'哈利法克斯','-180':'圣保罗','-60':'大西洋','0':'伦敦/里斯本','60':'柏林/巴黎','120':'开罗','180':'莫斯科',
+  '240':'迪拜','270':'喀布尔','300':'卡拉奇','330':'新德里','360':'达卡','420':'曼谷/雅加达','480':'北京/上海/香港',
+  '540':'东京/首尔','570':'阿德莱德','600':'悉尼','660':'所罗门群岛','720':'奥克兰','780':'萨摩亚','840':'基里巴斯'
+};
+let cfg = null;
+
+function buildTzOptions(selected){
+  const sel = $('tz');
+  if (!sel.options.length){
+    let html = '';
+    for (let m = -720; m <= 840; m += 30){
+      const sign = m < 0 ? '-' : '+';
+      const a = Math.abs(m);
+      const name = TZ_NAMES[String(m)];
+      html += '<option value="' + m + '">UTC' + sign + Math.floor(a / 60) + ':' + pad2(a % 60) + (name ? '  ' + name : '') + '</option>';
+    }
+    sel.innerHTML = html;
+  }
+  const sv = String(selected);
+  if (!Array.from(sel.options).some(o => o.value === sv)){
+    const o = document.createElement('option');
+    o.value = sv;
+    const a = Math.abs(selected);
+    o.textContent = 'UTC' + (selected < 0 ? '-' : '+') + Math.floor(a / 60) + ':' + pad2(a % 60);
+    sel.appendChild(o);
+  }
+  sel.value = sv;
+}
+
+function fillForm(c){
+  $('ssid').value = c.ssid;
+  $('pass').value = '';
+  $('pass').placeholder = c.passSet ? '已保存，留空表示不修改' : '无密码（开放网络）';
+  buildTzOptions(c.tzMin);
+  for (let i = 0; i < 4; i++) $('ntp' + i).value = c.ntp[i] || '';
+  $('pollSec').value = c.pollSec;
+  $('briDay').value = c.briDay;
+  $('briNight').value = c.briNight;
+  $('briDayVal').textContent = c.briDay;
+  $('briNightVal').textContent = c.briNight;
+  $('colonBlink').checked = !!c.colonBlink;
+  $('nightEn').checked = !!c.nightEn;
+  $('nightStart').value = c.nightStart;
+  $('nightEnd').value = c.nightEnd;
+  $('nightRow').style.opacity = c.nightEn ? '1' : '.45';
+  for (const el of document.querySelectorAll('input[name="wifiRule"]')) el.checked = (parseInt(el.value, 10) === c.wifiRule);
+  $('bootWinSec').value = c.bootWinSec;
+  $('wifiWinSec').value = c.wifiWinSec;
+  $('idleSec').value = c.idleSec;
+  syncRuleUi();
+}
+
+function syncRuleUi(){
+  const el = document.querySelector('input[name="wifiRule"]:checked');
+  const r = el ? parseInt(el.value, 10) : 1;
+  $('winRow').style.opacity = r === 0 ? '.45' : '1';
+}
+
+async function loadCfg(){
+  try {
+    cfg = await fetchSettings();
+    fillForm(cfg);
+  } catch (e) { /* 下次重试 */ }
+}
+loadCfg();
+
+$('briDay').addEventListener('input', () => { $('briDayVal').textContent = $('briDay').value; });
+$('briNight').addEventListener('input', () => { $('briNightVal').textContent = $('briNight').value; });
+$('nightEn').addEventListener('change', () => { $('nightRow').style.opacity = $('nightEn').checked ? '1' : '.45'; });
+for (const el of document.querySelectorAll('input[name="wifiRule"]')) el.addEventListener('change', syncRuleUi);
+
+$('frm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const ssid = $('ssid').value.trim();
+  if (!ssid){ toast('请填写 Wi-Fi SSID', 'err'); return; }
+  const p = {
+    ssid: ssid,
+    pass: $('pass').value,
+    tzMin: $('tz').value,
+    ntp1: $('ntp0').value.trim(),
+    ntp2: $('ntp1').value.trim(),
+    ntp3: $('ntp2').value.trim(),
+    ntp4: $('ntp3').value.trim(),
+    pollSec: $('pollSec').value,
+    briDay: $('briDay').value,
+    briNight: $('briNight').value,
+    nightEn: $('nightEn').checked ? '1' : '0',
+    nightStart: $('nightStart').value,
+    nightEnd: $('nightEnd').value,
+    colonBlink: $('colonBlink').checked ? '1' : '0',
+    bootWinSec: $('bootWinSec').value,
+    wifiWinSec: $('wifiWinSec').value,
+    idleSec: $('idleSec').value
+  };
+  const ruleEl = document.querySelector('input[name="wifiRule"]:checked');
+  p.wifiRule = ruleEl ? ruleEl.value : '1';
+
+  const wifiChanged = !!cfg && (ssid !== cfg.ssid || $('pass').value.length > 0);
+  try {
+    const j = await postForm('/api/settings', p);
+    if (!j.ok){ toast('保存失败：' + (j.err || '未知错误'), 'err'); return; }
+    cfg = j.settings;
+    fillForm(j.settings);
+    if (wifiChanged && st && st.mode !== 'portal'){
+      toast('已保存，设备正在重连 Wi-Fi（若 15 秒内失败将自动开启配网热点）', 'ok');
+    } else if (wifiChanged){
+      toast('已保存，设备正在连接 ' + ssid + '…', 'ok');
+    } else {
+      toast('设置已保存', 'ok');
+    }
+  } catch (e) {
+    toast('保存失败：连接中断', 'err');
+  }
+});
+
+$('btnScan').addEventListener('click', async () => {
+  const list = $('scanList');
+  $('scanHint').textContent = '扫描中（约 3 秒）…';
+  list.innerHTML = '';
+  try {
+    const r = await fetch('/api/scan', { cache: 'no-store' });
+    const j = await r.json();
+    $('scanHint').textContent = j.nets.length ? '点击选择：' : '未发现网络';
+    for (const n of j.nets){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = n.ssid + (n.enc ? ' 🔒' : '') + '  ' + n.rssi + 'dBm';
+      b.addEventListener('click', () => { $('ssid').value = n.ssid; $('pass').focus(); });
+      list.appendChild(b);
+    }
+  } catch (e) {
+    $('scanHint').textContent = '扫描失败';
+  }
+});
+</script>
+</body>
+</html>

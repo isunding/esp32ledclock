@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" __UI_ATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1116">
+<title>设备信息 · iRabbit LEDCLOCK</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="logo">iRabbit <span>LEDCLOCK</span></div>
+    <div class="top-actions">
+      <a class="tbtn" href="/device#logs" title="查看设备运行日志">运行日志</a>
+      <button type="button" id="btnAccent" class="small" title="切换强调色">__ACCENT_LABEL__</button>
+      <button type="button" id="btnTheme" class="small" title="切换主题：跟随系统 / 浅色 / 深色">__THEME_LABEL__</button>
+    </div>
+    <div id="pill" class="pill">连接中…</div>
+  </header>
+
+  <nav class="nav">
+    <a href="/">时钟</a>
+    <a href="/time">校时</a>
+    <a href="/settings">设置</a>
+    <a href="/upgrade">升级</a>
+    <a href="/device" class="active">设备信息</a>
+  </nav>
+
+  <div class="layout">
+    <main class="col">
+      <section class="card">
+        <h2>固件与启动</h2>
+        <dl class="kv">
+          <div><dt>固件版本</dt><dd id="inFw">—</dd></div>
+          <div><dt>构建时间</dt><dd id="inBuilt">—</dd></div>
+          <div><dt>启动原因</dt><dd id="inReset">—</dd></div>
+          <div><dt>OTA 分区</dt><dd id="inSlot">—</dd></div>
+          <div><dt>运行时间</dt><dd id="inUp">—</dd></div>
+          <div><dt>ESP-IDF SDK</dt><dd id="inSdk">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>芯片与存储</h2>
+        <dl class="kv">
+          <div><dt>芯片型号</dt><dd id="inChip">—</dd></div>
+          <div><dt>CPU 频率</dt><dd id="inCpu">—</dd></div>
+          <div><dt>Flash 容量</dt><dd id="inFlash">—</dd></div>
+          <div><dt>Chip ID（eFuse MAC）</dt><dd id="inChipId">—</dd></div>
+          <div><dt>程序占用 / 剩余分区</dt><dd id="inSketch">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>内存（Heap）</h2>
+        <dl class="kv">
+          <div><dt>总堆大小</dt><dd id="inHeapTotal">—</dd></div>
+          <div><dt>当前空闲</dt><dd id="inHeapFree">—</dd></div>
+          <div><dt>历史最低空闲</dt><dd id="inHeapMin">—</dd></div>
+          <div><dt>最大可分配块</dt><dd id="inHeapMax">—</dd></div>
+        </dl>
+        <p class="hint">历史最低值反映自本次上电以来的最紧张时刻；空闲过低时 Web 响应与 OTA 可能失败。</p>
+      </section>
+
+      <section class="card">
+        <h2>显示与休眠</h2>
+        <dl class="kv">
+          <div><dt>当前亮度 / 上限 / 夜间</dt><dd id="inBri">—</dd></div>
+          <div><dt>夜间调暗</dt><dd id="inNight">—</dd></div>
+          <div><dt>冒号闪烁</dt><dd id="inColon">—</dd></div>
+          <div><dt>TM1637 通信 成功 / 失败</dt><dd id="inAck">—</dd></div>
+          <div><dt>Wi-Fi 休眠规则</dt><dd id="inRule">—</dd></div>
+          <div><dt>当前窗口状态</dt><dd id="inWndState">—</dd></div>
+          <div><dt>本次窗口剩余</dt><dd id="inSleepIn">—</dd></div>
+          <div><dt>下次自动上线</dt><dd id="inNext">—</dd></div>
+          <div><dt>上电后不休眠 / 校时窗口 / 活跃停止后关闭</dt><dd id="inWinCfg">—</dd></div>
+          <div><dt>窗口打开 / 失败次数</dt><dd id="inWndCnt">—</dd></div>
+        </dl>
+      </section>
+    </main>
+
+    <aside class="col">
+      <section class="card">
+        <h2>网络</h2>
+        <dl class="kv">
+          <div><dt>连接状态</dt><dd id="inNetState">—</dd></div>
+          <div><dt>Wi-Fi 名称</dt><dd id="inSsid">—</dd></div>
+          <div><dt>本机 IP</dt><dd id="inIp">—</dd></div>
+          <div><dt>网关</dt><dd id="inGw">—</dd></div>
+          <div><dt>DNS</dt><dd id="inDns">—</dd></div>
+          <div><dt>信道 / BSSID</dt><dd id="inBssid">—</dd></div>
+          <div><dt>信号强度 (RSSI)</dt><dd id="inRssi">—</dd></div>
+          <div><dt>STA MAC</dt><dd id="inMac">—</dd></div>
+          <div><dt>配网热点 SSID</dt><dd id="inAp">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>时钟与对时</h2>
+        <dl class="kv">
+          <div><dt>设备本地时间</dt><dd id="inLocal">—</dd></div>
+          <div><dt>UTC 时间</dt><dd id="inUtc">—</dd></div>
+          <div><dt>时区</dt><dd id="inTz">—</dd></div>
+          <div><dt>DS3231 RTC</dt><dd id="inRtc">—</dd></div>
+          <div><dt>RTC 温度</dt><dd id="inTemp">—</dd></div>
+          <div><dt>NTP 状态</dt><dd id="inNtp">—</dd></div>
+          <div><dt>最近服务器</dt><dd id="inNtpSrv">—</dd></div>
+          <div><dt>上次对时 / 偏移 / 时延</dt><dd id="inNtpLast">—</dd></div>
+          <div><dt>连续失败 / 重试间隔</dt><dd id="inNtpFail">—</dd></div>
+          <div><dt>下次对时</dt><dd id="inNtpNext">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card" id="logs">
+        <h2>运行日志
+          <span class="btn-row">
+            <button type="button" id="btnLogs" class="small">刷新</button>
+            <label class="check inline"><input type="checkbox" id="logAuto" checked> 自动刷新</label>
+          </span>
+        </h2>
+        <pre class="logs" id="logPre">加载中…</pre>
+        <p class="hint">设备内存中的环形日志（最近 48 行），含启动、连接、窗口开关、NTP 对时与退避记录。</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-info">LED Clock · FW Version <span id="footFw">—</span> · MAC <span id="footMac">—</span></div>
+    <div>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</div>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+let cfg = null;
+
+function localStr(utc, tzMin, withDate){
+  const d = new Date((utc + tzMin * 60) * 1000);
+  const t = pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds());
+  if (!withDate) return t;
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' + t;
+}
+function utcStr(utc){
+  const d = new Date(utc * 1000);
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' +
+         pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds());
+}
+function kb(v){ return v + ' KB'; }
+
+function renderInfo(j){
+  const s = j.sys || {};
+  const w = j.wifi, n = j.ntp, d = j.display || {};
+
+  // 固件与启动
+  $('inFw').textContent = j.fw;
+  $('inBuilt').textContent = s.built || '—';
+  $('inReset').textContent = s.reset || '—';
+  $('inSlot').textContent = s.otaSlot ? (s.otaSlot + (s.otaSlot === 'app0' ? ' (OTA_0)' : s.otaSlot === 'app1' ? ' (OTA_1)' : '')) : '—';
+  $('inUp').textContent = fmtDur(j.uptime);
+  $('inSdk').textContent = s.sdk || '—';
+
+  // 芯片与存储
+  $('inChip').textContent = s.chip ? (s.chip + '（rev ' + s.rev + '）') : '—';
+  $('inCpu').textContent = s.cpuMhz ? (s.cpuMhz + ' MHz') : '—';
+  $('inFlash').textContent = s.flashMB ? (s.flashMB + ' MB') : '—';
+  $('inChipId').textContent = s.chipId || '—';
+  $('inSketch').textContent = s.sketchKB !== undefined ? (s.sketchKB + ' KB / ' + Math.round(s.sketchFreeKB / 1024) + ' MB') : '—';
+
+  // 内存
+  $('inHeapTotal').textContent = s.heapTotal !== undefined ? kb(s.heapTotal) : '—';
+  $('inHeapFree').textContent = s.heapFree !== undefined ? (kb(s.heapFree) + '（' + (s.heapTotal ? Math.round(s.heapFree / s.heapTotal * 100) : 0) + '%）') : '—';
+  $('inHeapMin').textContent = s.heapMin !== undefined ? kb(s.heapMin) : '—';
+  $('inHeapMax').textContent = s.heapMaxBlk !== undefined ? kb(s.heapMaxBlk) : '—';
+
+  // 显示与休眠
+  $('inBri').textContent = (d.briNow !== undefined) ? (d.briNow + ' / ' + d.briDay + ' / ' + d.briNight) : '—';
+  $('inNight').textContent = (d.nightEn !== undefined) ? (d.nightEn ? ('开启 ' + d.nightStart + ' → ' + d.nightEnd) : '关闭') : '—';
+  $('inColon').textContent = (d.colonBlink !== undefined) ? (d.colonBlink ? '每秒闪烁' : '常亮') : '—';
+  $('inAck').textContent = (d.ackOk !== undefined) ? (d.ackOk + ' / ' + d.ackFail) : '—';
+  $('inRule').textContent = ruleLabel(w.rule);
+  $('inWndState').textContent = stateLabel(w.state);
+  $('inSleepIn').textContent = w.rule === 0 ? '常在线' : (w.sleepIn >= 0 ? (fmtDur(w.sleepIn) + '后休眠') : '已关闭');
+  $('inNext').textContent = w.rule === 0 ? '常在线，不关闭 Wi-Fi' : (fmtDur(w.nextSyncIn) + '后');
+  $('inWinCfg').textContent = cfg ? (cfg.bootWinSec + ' / ' + cfg.wifiWinSec + ' / ' + cfg.idleSec + ' 秒') : '—';
+  $('inWndCnt').textContent = w.wndOpen + ' / ' + w.wndFail;
+
+  // 网络
+  const netSt = (j.mode === 'sta' && w.connected) ? '已连接（STA）' : (j.mode === 'portal' ? '配网热点（AP）' : (j.mode === 'sta' ? '连接中…' : 'Wi-Fi 已关闭'));
+  $('inNetState').textContent = netSt;
+  $('inSsid').textContent = w.connected ? w.ssid : '—';
+  $('inIp').textContent = w.ip || '—';
+  $('inGw').textContent = w.gw || '—';
+  $('inDns').textContent = w.dns || '—';
+  $('inBssid').textContent = (w.connected && w.chan) ? (w.chan + ' / ' + (w.bssid || '—')) : '—';
+  $('inRssi').textContent = w.connected ? (w.rssi + ' dBm') : '—';
+  $('inMac').textContent = w.mac || '—';
+  $('inAp').textContent = j.apSsid || '—';
+
+  // 时钟与对时
+  $('inLocal').textContent = j.timeValid ? (localStr(j.utc, j.tzMin, true) + ' ' + tzLabel(j.tzMin)) : '时间无效';
+  $('inUtc').textContent = j.timeValid ? utcStr(j.utc) : '时间无效';
+  $('inTz').textContent = tzLabel(j.tzMin);
+  $('inRtc').textContent = j.rtc.present ? (j.rtc.valid ? '正常' : '时间无效（等待 NTP 写入）') : '未检测到';
+  $('inTemp').textContent = (j.rtc.present && j.rtc.temp !== null) ? (Number(j.rtc.temp).toFixed(2) + ' °C') : '—';
+  $('inNtp').textContent = n.busy ? '正在对时…' : (n.synced ? '已同步' : '尚未对时');
+  $('inNtpSrv').textContent = n.synced ? n.server : '—';
+  $('inNtpLast').textContent = n.synced ? (fmtDur(Math.max(0, n.ageSec)) + '前 / ' + Number(n.offsetMs).toFixed(1) + ' ms / ' + Number(n.delayMs).toFixed(1) + ' ms') : '—';
+  $('inNtpFail').textContent = (n.failStreak > 0 ? n.failStreak + ' 轮退避中' : '0') + ' / ' + fmtDur(n.interval) + '（' + n.interval + ' s）';
+  $('inNtpNext').textContent = w.rule === 0 ? (fmtDur(n.nextIn) + '后') : ('下次上线 ' + fmtDur(w.nextSyncIn) + '后');
+}
+
+window.addEventListener('clockstatus', (ev) => renderInfo(ev.detail));
+window.addEventListener('clockoffline', () => {
+  // 设备休眠/不可达：不刷新内容，仅提示
+  const pill = $('pill');
+  if (pill){ pill.textContent = '设备休眠或连接中断'; pill.className = 'pill err'; }
+});
+
+async function loadCfg(){
+  try { cfg = await fetchSettings(); if (st) renderInfo(st); } catch (e) { /* 下次重试 */ }
+}
+loadCfg();
+setInterval(() => { if (!cfg) loadCfg(); }, 5000);
+
+async function loadLogs(){
+  try {
+    const r = await fetch('/api/logs', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const t = await r.text();
+    const pre = $('logPre');
+    const stick = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
+    pre.textContent = t || '（暂无日志）';
+    if (stick) pre.scrollTop = pre.scrollHeight;
+  } catch (e) {
+    $('logPre').textContent = '读取日志失败（设备可能正在休眠或重连）';
+  }
+}
+loadLogs();
+setInterval(() => { if ($('logAuto').checked) loadLogs(); }, 3000);
+$('btnLogs').addEventListener('click', loadLogs);
+</script>
+</body>
+</html>
